@@ -57,6 +57,31 @@ export function verifyFullWordSpeech(heardText, targetWord) {
 
   const normTarget = normalizeAccents(cleanTarget);
 
+  // Map digits and numeric tokens to Italian words (e.g. WebSpeech transcribes "uno" as "1", "due" as "2")
+  const DIGIT_TO_WORDS = {
+    '0': 'zero',
+    '1': 'uno',
+    '2': 'due',
+    '3': 'tre',
+    '4': 'quattro',
+    '5': 'cinque',
+    '6': 'sei',
+    '7': 'sette',
+    '8': 'otto',
+    '9': 'nove',
+    '10': 'dieci',
+    '11': 'undici',
+    '12': 'dodici',
+    '13': 'tredici',
+    '14': 'quattordici',
+    '15': 'quindici',
+    '16': 'sedici',
+    '17': 'diciassette',
+    '18': 'diciotto',
+    '19': 'diciannove',
+    '20': 'venti'
+  };
+
   const rawTokens = (heardText || '').toLowerCase()
     .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"«»“”–—\\[\]]/g, " ")
     .split(/\s+/)
@@ -64,9 +89,14 @@ export function verifyFullWordSpeech(heardText, targetWord) {
 
   if (rawTokens.length === 0) return { isMatch: false, reason: "silent" };
 
-  // Expand tokens: both keep words as-is and split on apostrophes (e.g. "cos'è" -> ["cos'è", "cose", "cos", "è"])
+  // Expand tokens: keep words, convert digits to Italian words, and split on apostrophes (e.g. "cos'è" -> ["cos'è", "cose", "cos", "è"])
   const heardTokens = [];
   for (const rt of rawTokens) {
+    // If the token is a digit or number (e.g. "1"), add its Italian word expansion
+    if (DIGIT_TO_WORDS[rt]) {
+      heardTokens.push(DIGIT_TO_WORDS[rt]);
+    }
+
     const withoutApos = rt.replace(/['’]/g, '');
     const cleanNoApos = withoutApos.replace(/[^a-zàèéìòùáéíóú]/gi, '');
     if (cleanNoApos) heardTokens.push(cleanNoApos);

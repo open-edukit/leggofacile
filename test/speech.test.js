@@ -107,6 +107,16 @@ test('verifyFullWordSpeech - Handles elisions with apostrophes (e.g. l\'indomani
   assert.equal(verifyFullWordSpeech("unora", "un'ora").isMatch, true);
 });
 
+test('verifyFullWordSpeech - Handles digits and number transcriptions (e.g. "1" for "uno", "2" for "due")', () => {
+  // WebSpeech API transcribing spoken "uno" as "1" or "1."
+  assert.equal(verifyFullWordSpeech('1', 'uno').isMatch, true);
+  assert.equal(verifyFullWordSpeech('1', 'uno').heardWord, 'uno');
+  assert.equal(verifyFullWordSpeech('2', 'due').isMatch, true);
+  assert.equal(verifyFullWordSpeech('3', 'tre').isMatch, true);
+  assert.equal(verifyFullWordSpeech('ho detto 1', 'uno').isMatch, true);
+  assert.equal(verifyFullWordSpeech('10', 'dieci').isMatch, true);
+});
+
 test('verifyFullWordSpeech - Rejects completely wrong words', () => {
   const res = verifyFullWordSpeech('casa', 'gatto');
   assert.equal(res.isMatch, false);

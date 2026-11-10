@@ -1,5 +1,14 @@
 # 📝 Changelog LeggoFacile
 
+## [2.1.6] - 2026-11-10
+
+### Fixed
+- **Riconoscimento Numeri e Cifre Trascritte da WebSpeech (es. "1" per "uno")**:
+  - Quando il bambino legge parole numeriche come "uno", il motore WebSpeech trascrive sovente la cifra araba `"1"` invece della forma per esteso.
+  - Introdotto mapping automatico delle cifre numeriche trascritti nei corrispettivi lemmi italiani (`1` -> `uno`, `2` -> `due`, ecc.) in `verifyFullWordSpeech()`, sbloccando l'avanzamento corretto.
+- **Suite di Test**:
+  - Aggiunti test per la trascrizione in cifre di numeri italiani in `test/speech.test.js`.
+
 ## [2.1.5] - 2026-10-25
 
 ### Fixed
