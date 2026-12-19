@@ -2,7 +2,7 @@
  * LeggoFacile - Offline Service Worker
  */
 
-const CACHE_NAME = 'leggofacile-cache-v3';
+const CACHE_NAME = 'leggofacile-cache-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './vendor/tailwind.css',
   './vendor/confetti.browser.min.js',
   './src/syllables.js',
+  './src/phonetics.js',
   './src/speech.js',
   './src/audio.js',
   './src/storage.js',

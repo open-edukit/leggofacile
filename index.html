@@ -269,6 +269,16 @@
       <!-- Textarea Input -->
       <div>
         <textarea id="storyTextInput" rows="4" maxlength="15000" class="w-full p-4 rounded-2xl border-2 border-amber-200 bg-amber-50/40 text-base md:text-lg focus:outline-none focus:border-amber-500 font-medium resize-none" placeholder="Scrivi qui il testo da leggere o usa la fotocamera..."></textarea>
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2 text-xs md:text-sm font-bold text-amber-950 bg-amber-100/70 border border-amber-300 px-3 py-1.5 rounded-2xl cursor-pointer">
+            <input id="chunkStagesToggle" type="checkbox" checked class="w-4 h-4 accent-amber-600">
+            <span>✂️ Dividi brani lunghi in Tappe Brevi (Anti-Fatica ADHD/DSA)</span>
+          </label>
+          <label class="bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-bold text-xs px-3 py-1.5 rounded-2xl cursor-pointer bubble-btn inline-flex items-center gap-1.5">
+            <span>📄</span> Importa Testo (.txt / .md)
+            <input id="textFileInput" type="file" accept=".txt,.md,text/plain" class="hidden">
+          </label>
+        </div>
       </div>
 
       <!-- OCR Camera Upload -->
@@ -306,6 +316,15 @@
 
     <!-- PLAY VIEW: READING KARAOKE, HORIZONTAL RIBBON & ADHD TOOLS -->
     <section id="playSection" class="hidden flex-col gap-4">
+
+      <!-- STAGE SELECTOR BAR (ANTI-FATIGUE TAPPE) -->
+      <div id="stagesNavBar" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-2.5 px-4 items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2">
+          <span class="text-base" aria-hidden="true">🗺️</span>
+          <span id="stageCurrentLabel" class="text-xs md:text-sm font-black text-amber-950">Tappa 1 di 1</span>
+        </div>
+        <div id="stagePillsContainer" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
       
       <!-- TOP READING BAR: PROGRESS & ADHD ASSIST TOOLBAR -->
       <div class="bg-white rounded-2xl p-2.5 px-4 border-2 border-amber-200 flex flex-wrap items-center justify-between gap-3 shadow-xs">
@@ -673,6 +692,13 @@
           <button id="exportCsvBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl bubble-btn flex items-center gap-1">
             <span>📥</span> Esporta CSV
           </button>
+          <button id="exportJsonBtn" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-2 rounded-xl bubble-btn flex items-center gap-1">
+            <span>💾</span> Backup JSON
+          </button>
+          <label class="bg-indigo-100 hover:bg-indigo-200 text-indigo-950 font-bold text-xs px-3 py-2 rounded-xl bubble-btn flex items-center gap-1 cursor-pointer">
+            <span>📂</span> Ripristina JSON
+            <input id="importJsonInput" type="file" accept="application/json" class="hidden">
+          </label>
           <button id="printReportBtn" class="bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs px-3 py-2 rounded-xl bubble-btn flex items-center gap-1">
             <span>🖨️</span> Stampa Report
           </button>

@@ -5,6 +5,7 @@
  */
 
 import { syllabifyItalian, parseStructuredText, spellPhonemes } from './syllables.js';
+import { splitIntoReadingStages } from './phonetics.js';
 import { playPlayfulRaspberry, playSuccessChime, playSyllablePop, speakText, getAudioContext } from './audio.js';
 import { verifyFullWordSpeech, SpeechController } from './speech.js';
 import { StorageService, DEFAULT_BADGES, WORLDS, categorizePhoneme } from './storage.js';
@@ -35,6 +36,8 @@ class LeggoFacileApp {
 
     this.tokens = [];
     this.words = [];
+    this.storyStages = [];
+    this.currentStageIndex = 0;
     this.currentIndex = 0;
     this.ttsHelpRemaining = 6;
     this.wordAttempts = 0;
@@ -165,6 +168,9 @@ class LeggoFacileApp {
     // Setup section actions
     document.getElementById('startPlayBtn')?.addEventListener('click', () => this.startPlaySession());
     document.getElementById('ocrFileInput')?.addEventListener('change', (e) => this.runInBrowserOCR(e));
+    document.getElementById('textFileInput')?.addEventListener('change', (e) => this.importPlainTextStory(e));
+    document.getElementById('exportJsonBtn')?.addEventListener('click', () => this.exportFullJsonBackup());
+    document.getElementById('importJsonInput')?.addEventListener('change', (e) => this.importFullJsonBackup(e));
 
     // Presets
     document.querySelectorAll('[data-preset-index]').forEach(btn => {
@@ -348,13 +354,29 @@ class LeggoFacileApp {
       return;
     }
 
-    // Preserve 100% of punctuation, spaces and newlines
-    const structured = parseStructuredText(rawText);
-    if (structured.words.length === 0) {
+    const useStages = document.getElementById('chunkStagesToggle')?.checked !== false;
+    this.storyStages = useStages ? splitIntoReadingStages(rawText, 26) : [rawText];
+    if (this.storyStages.length === 0) this.storyStages = [rawText];
+    this.currentStageIndex = 0;
+
+    if (!this.loadStageByIndex(0)) {
       alert("Nessuna parola valida trovata!");
       return;
     }
 
+    document.getElementById('setupSection').classList.add('hidden');
+    document.getElementById('playSection').classList.remove('hidden');
+    document.getElementById('playSection').classList.add('flex');
+
+    this.renderStagesNavBar();
+    this.renderCurrentStage();
+  }
+
+  loadStageByIndex(stageIdx) {
+    const stageText = this.storyStages[stageIdx] || '';
+    const structured = parseStructuredText(stageText);
+    if (structured.words.length === 0) return false;
+    this.currentStageIndex = stageIdx;
     this.tokens = structured.tokens;
     this.words = structured.words;
     this.currentIndex = 0;
@@ -362,13 +384,94 @@ class LeggoFacileApp {
     this.wordAttempts = 0;
     this.usedTTSOnCurrentWord = false;
     this.isStoryCompleted = false;
-
     this.updateTTSHelpUI();
-    document.getElementById('setupSection').classList.add('hidden');
-    document.getElementById('playSection').classList.remove('hidden');
-    document.getElementById('playSection').classList.add('flex');
+    return true;
+  }
 
-    this.renderCurrentStage();
+  renderStagesNavBar() {
+    const bar = document.getElementById('stagesNavBar');
+    const lbl = document.getElementById('stageCurrentLabel');
+    const pills = document.getElementById('stagePillsContainer');
+    if (!bar || !lbl || !pills) return;
+
+    if (this.storyStages.length <= 1) {
+      bar.classList.add('hidden');
+      bar.classList.remove('flex');
+      return;
+    }
+
+    bar.classList.remove('hidden');
+    bar.classList.add('flex');
+    lbl.textContent = `Tappa ${this.currentStageIndex + 1} di ${this.storyStages.length}`;
+    pills.replaceChildren();
+
+    this.storyStages.forEach((_, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const active = idx === this.currentStageIndex;
+      const done = idx < this.currentStageIndex;
+      btn.className = active
+        ? 'px-2.5 py-1 rounded-xl text-xs font-black bg-amber-500 text-white shadow-xs'
+        : done
+          ? 'px-2.5 py-1 rounded-xl text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300'
+          : 'px-2.5 py-1 rounded-xl text-xs font-bold bg-white text-slate-600 border border-amber-200 hover:bg-amber-100';
+      btn.textContent = done ? `✓ ${idx + 1}` : `${idx + 1}`;
+      btn.addEventListener('click', () => {
+        if (this.loadStageByIndex(idx)) {
+          this.renderStagesNavBar();
+          this.renderCurrentStage();
+        }
+      });
+      pills.appendChild(btn);
+    });
+  }
+
+  async importPlainTextStory(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      const txt = (await file.text()).trim();
+      if (txt) {
+        document.getElementById('storyTextInput').value = txt.slice(0, 15000);
+      }
+    } catch (err) {
+      alert("Impossibile leggere il file di testo: " + err.message);
+    }
+    event.target.value = "";
+  }
+
+  exportFullJsonBackup() {
+    const payload = {
+      schema: "leggofacile-backup-v2",
+      exportedAt: new Date().toISOString(),
+      state: this.storage.state
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `leggofacile-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async importFullJsonBackup(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const nextState = parsed && parsed.state && Array.isArray(parsed.state.profiles) ? parsed.state : null;
+      if (!nextState) throw new Error("Struttura JSON non valida.");
+      this.storage.state = nextState;
+      this.storage.save();
+      this.applySettings();
+      this.updateHeaderProfileUI();
+      this.renderLogopedistaDashboard();
+      alert("Backup LeggoFacile ripristinato con successo!");
+    } catch (err) {
+      alert("Errore ripristino JSON: " + err.message);
+    }
+    event.target.value = "";
   }
 
   prevWord() {
@@ -815,8 +918,19 @@ class LeggoFacileApp {
       if (typeof confetti === 'function') {
         confetti({ particleCount: 180, spread: 100, origin: { y: 0.5 } });
       }
-      this.showToast("🎉 COMPLIMENTI! HAI LETTO TUTTA LA STORIA!", "success");
-      setTimeout(() => { this.openBadgeAlbum(); }, 1200);
+      if (this.storyStages.length > 1 && this.currentStageIndex < this.storyStages.length - 1) {
+        const nextStageHuman = this.currentStageIndex + 2;
+        this.showToast(`🎉 Tappa ${this.currentStageIndex + 1} completata! Pronti per la Tappa ${nextStageHuman}!`, "success");
+        setTimeout(() => {
+          if (this.loadStageByIndex(this.currentStageIndex + 1)) {
+            this.renderStagesNavBar();
+            this.renderCurrentStage();
+          }
+        }, 1400);
+      } else {
+        this.showToast("🎉 COMPLIMENTI! HAI LETTO TUTTA LA STORIA!", "success");
+        setTimeout(() => { this.openBadgeAlbum(); }, 1200);
+      }
     }
   }
 

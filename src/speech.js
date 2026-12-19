@@ -5,6 +5,7 @@
  */
 
 import { syllabifyItalian } from './syllables.js';
+import { numberToItalianWords, normalizeItalianPhonetics } from './phonetics.js';
 
 export function computeLevenshteinDistance(a, b) {
   const matrix = [];
@@ -89,12 +90,14 @@ export function verifyFullWordSpeech(heardText, targetWord) {
 
   if (rawTokens.length === 0) return { isMatch: false, reason: "silent" };
 
-  // Expand tokens: keep words, convert digits to Italian words, and split on apostrophes (e.g. "cos'è" -> ["cos'è", "cose", "cos", "è"])
+  // Expand tokens: keep words, convert numbers (0..999 & ordinals) to Italian words, and split on apostrophes
   const heardTokens = [];
   for (const rt of rawTokens) {
-    // If the token is a digit or number (e.g. "1"), add its Italian word expansion
     if (DIGIT_TO_WORDS[rt]) {
       heardTokens.push(DIGIT_TO_WORDS[rt]);
+    }
+    for (const numW of numberToItalianWords(rt)) {
+      if (!heardTokens.includes(numW)) heardTokens.push(numW);
     }
 
     const withoutApos = rt.replace(/['’]/g, '');
@@ -117,7 +120,7 @@ export function verifyFullWordSpeech(heardText, targetWord) {
   const firstSyllable = targetSyllables.length > 0 ? targetSyllables[0] : '';
   const lastSyllable = targetSyllables.length > 0 ? targetSyllables[targetSyllables.length - 1] : '';
 
-  // Homophones / silent-H mappings in Italian (e.g. child reads 'ho' as 'o' or WebSpeech transcribes as 'o'/'oh')
+  // Homophones / silent-H / elision mappings in Italian
   const HOMOPHONES = {
     'ho': ['o', 'oh'],
     'ha': ['a', 'ah'],
@@ -126,8 +129,17 @@ export function verifyFullWordSpeech(heardText, targetWord) {
     'o': ['ho', 'oh'],
     'a': ['ha', 'ah'],
     'ai': ['hai'],
-    'anno': ['hanno']
+    'anno': ['hanno'],
+    'ce': ['cè', 'cie'],
+    'cè': ['ce'],
+    'cera': ['cerano'],
+    'lago': ['lago'],
+    'lora': ['ora'],
+    'doro': ['oro'],
+    'po': ['pò']
   };
+
+  const targetPhonetic = normalizeItalianPhonetics(cleanTarget);
 
   const targetEquivalents = new Set([cleanTarget, normTarget]);
   if (HOMOPHONES[cleanTarget]) {
@@ -164,6 +176,11 @@ export function verifyFullWordSpeech(heardText, targetWord) {
     const tokenHasDouble = /(.)\1/.test(normToken);
     if (targetHasDouble && !tokenHasDouble) {
       continue; // Strictly reject missing double consonants
+    }
+
+    // 2b. Italian phonetic skeleton equivalence (e.g. "cuore" <-> "quore", "scienza" <-> "scenza")
+    if (targetPhonetic && normalizeItalianPhonetics(token) === targetPhonetic) {
+      return { isMatch: true, heardWord: token };
     }
 
     // 3. If multisyllabic, ensure the spoken token is NOT just the first syllable
@@ -270,11 +287,15 @@ export class SpeechController {
 
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         const res = event.results[i];
-        const transcript = res[0].transcript.trim();
+        const alts = [];
+        for (let k = 0; k < res.length; ++k) {
+          if (res[k] && res[k].transcript) alts.push(res[k].transcript.trim());
+        }
+        const joined = alts.join(" ");
         if (res.isFinal) {
-          finalText += transcript + " ";
+          finalText += joined + " ";
         } else {
-          interimText += transcript;
+          interimText += joined + " ";
         }
       }
 
