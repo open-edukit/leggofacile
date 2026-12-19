@@ -224,13 +224,16 @@ export function verifyFullWordSpeech(heardText, targetWord) {
  * Speech Recognition Controller with auto-restart loop
  */
 export class SpeechController {
-  constructor({ onResult, onError, onStateChange }) {
+  constructor({ onResult, onError, onStateChange, onIdleStop, idleTimeoutMs = 60000 }) {
     this.onResult = onResult;
     this.onError = onError;
     this.onStateChange = onStateChange;
+    this.onIdleStop = onIdleStop;
+    this.idleTimeoutMs = idleTimeoutMs;
     this.isListening = false;
     this.recognition = null;
     this.keepAliveTimeout = null;
+    this.idleTimeout = null;
     this.lastEvaluated = "";
 
 
@@ -238,6 +241,18 @@ export class SpeechController {
       ? (window.SpeechRecognition || window.webkitSpeechRecognition)
       : null;
     this.isSupported = !!SpeechRecognition;
+  }
+
+  touchActivity() {
+    clearTimeout(this.idleTimeout);
+    if (this.isListening && this.idleTimeoutMs > 0) {
+      this.idleTimeout = setTimeout(() => {
+        if (this.isListening) {
+          this.stop();
+          if (this.onIdleStop) this.onIdleStop();
+        }
+      }, this.idleTimeoutMs);
+    }
   }
 
   init() {
@@ -264,6 +279,7 @@ export class SpeechController {
       }
 
       const candidate = (finalText || interimText).trim().toLowerCase();
+      this.touchActivity();
       if (!candidate || candidate === this.lastEvaluated) return;
 
       this.lastEvaluated = candidate;
@@ -294,6 +310,7 @@ export class SpeechController {
   start() {
     if (!this.recognition && !this.init()) return false;
     this.isListening = true;
+    this.touchActivity();
     try {
       this.recognition.start();
       if (this.onStateChange) this.onStateChange(true);
@@ -307,6 +324,7 @@ export class SpeechController {
   stop() {
     this.isListening = false;
     clearTimeout(this.keepAliveTimeout);
+    clearTimeout(this.idleTimeout);
     if (this.recognition) {
       try {
         this.recognition.stop();

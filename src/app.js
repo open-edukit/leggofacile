@@ -53,6 +53,8 @@ class LeggoFacileApp {
     this.pacerInterval = null;
     this.pacerSpeedMs = 2500; // default 2.5s per word
     this.activeWorldFilter = 'all';
+    this.failedPinAttempts = 0;
+    this.pinLockedUntil = 0;
 
     this.initPWA();
     this.initSpeech();
@@ -62,6 +64,14 @@ class LeggoFacileApp {
   }
 
   initPWA() {
+    if (window.location.pathname.startsWith('/apps/')) {
+      const homeLink = document.getElementById('portalHomeLink');
+      if (homeLink) {
+        homeLink.classList.remove('hidden');
+        homeLink.classList.add('flex');
+      }
+    }
+
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').then((reg) => {
         console.log('LeggoFacile Service Worker registered:', reg.scope);
@@ -80,7 +90,23 @@ class LeggoFacileApp {
     this.speech = new SpeechController({
       onResult: (transcript) => this.onSpeechResult(transcript),
       onError: (err) => this.onSpeechError(err),
-      onStateChange: (isListening) => this.updateAutoListenUI(isListening)
+      onStateChange: (isListening) => this.updateAutoListenUI(isListening),
+      onIdleStop: () => {
+        this.showToast("🔒 Microfono disattivato dopo 60s di inattività per la tua privacy.", "neutral");
+      },
+      idleTimeoutMs: 60000
+    });
+
+    // Privacy guard: immediately stop microphone when tab goes into background or closes
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.speech && this.speech.isListening) {
+        this.speech.stop();
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (this.speech && this.speech.isListening) {
+        this.speech.stop();
+      }
     });
   }
 
@@ -175,6 +201,7 @@ class LeggoFacileApp {
     document.getElementById('pinInput')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.verifyPinAndOpenDashboard();
     });
+    document.getElementById('saveParentPinBtn')?.addEventListener('click', () => this.handleSaveParentPin());
 
     // Export CSV
     document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
@@ -983,21 +1010,59 @@ class LeggoFacileApp {
   }
 
   verifyPinAndOpenDashboard() {
+    const err = document.getElementById('pinError');
+    if (Date.now() < this.pinLockedUntil) {
+      const waitSec = Math.ceil((this.pinLockedUntil - Date.now()) / 1000);
+      if (err) {
+        err.textContent = `Troppi tentativi. Attendi ${waitSec}s.`;
+        err.classList.remove('hidden');
+      }
+      return;
+    }
+
     const input = document.getElementById('pinInput');
     const entered = input.value.trim();
     const expected = this.storage.state.settings.pin || '1234';
 
     if (entered === expected) {
+      this.failedPinAttempts = 0;
       this.closeModal('pinModal');
       this.renderLogopedistaDashboard();
       this.openModal('logopedistaModal');
     } else {
-      const err = document.getElementById('pinError');
-      if (err) err.classList.remove('hidden');
+      this.failedPinAttempts++;
+      if (this.failedPinAttempts >= 3) {
+        this.pinLockedUntil = Date.now() + 5000;
+        this.failedPinAttempts = 0;
+      }
+      if (err) {
+        err.textContent = "PIN non valido! Riprova.";
+        err.classList.remove('hidden');
+      }
     }
   }
 
+  handleSaveParentPin() {
+    const pinEl = document.getElementById('newParentPinInput');
+    if (!pinEl) return;
+    const val = pinEl.value.trim();
+    if (!/^\d{4,6}$/.test(val)) {
+      alert("Inserisci un PIN numerico da 4 a 6 cifre.");
+      return;
+    }
+    this.storage.updateSettings({ pin: val });
+    pinEl.value = "";
+    const warnBadge = document.getElementById('defaultPinWarningBadge');
+    if (warnBadge) warnBadge.classList.toggle('hidden', val !== '1234');
+    alert("Nuovo PIN Genitore salvato sul dispositivo.");
+  }
+
   renderLogopedistaDashboard() {
+    const warnBadge = document.getElementById('defaultPinWarningBadge');
+    if (warnBadge) {
+      const currentPin = this.storage.state.settings.pin || '1234';
+      warnBadge.classList.toggle('hidden', currentPin !== '1234');
+    }
     const profile = this.storage.getActiveProfile();
     document.getElementById('dashProfileName').innerText = `${profile.avatar || '⭐'} ${profile.name}`;
     document.getElementById('dashTotalWords').innerText = profile.totalWordsRead;
@@ -1066,7 +1131,16 @@ class LeggoFacileApp {
 
     try {
       if (typeof Tesseract === 'undefined') {
-        alert("Libreria OCR in caricamento o non disponibile offline.");
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = './vendor/tesseract.min.js';
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('Impossibile caricare il motore OCR locale.'));
+          document.head.appendChild(s);
+        });
+      }
+      if (typeof Tesseract === 'undefined') {
+        alert("Libreria OCR non disponibile offline.");
         return;
       }
 

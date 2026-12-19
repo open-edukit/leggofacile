@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#FAF7EE">
   <title>LeggoFacile - Lettura e Sillabe DSA & ADHD</title>
 
@@ -11,22 +11,12 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="apple-touch-icon" href="./icons/icon.svg">
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Self-hosted Fonts (Lexend, Fredoka, OpenDyslexic) & Compiled Tailwind CSS -->
+  <link rel="stylesheet" href="./vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="./vendor/tailwind.css">
 
-  <!-- Fonts: Lexend and Fredoka from Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lexend:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-  <!-- OpenDyslexic Web Font CDN -->
-  <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/open-dyslexic">
-
-  <!-- In-browser OCR via Tesseract.js (ita) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
-  <!-- Celebratory confetti for milestones -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Celebratory confetti for milestones (self-hosted) -->
+  <script defer src="./vendor/confetti.browser.min.js"></script>
 
   <style>
     :root {
@@ -191,9 +181,9 @@
       
       <!-- Brand Logo & Navigation -->
       <div class="flex items-center gap-2">
-        <a href="https://github.com/open-edukit/leggofacile" target="_blank" rel="noopener noreferrer" title="Repository Open-Source su GitHub" aria-label="Repository GitHub di Open-EduKit" class="p-2.5 sm:px-3 sm:py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 font-bold text-xs sm:text-sm bubble-btn flex items-center gap-1.5 transition min-h-[44px]">
-          <span aria-hidden="true">🐙</span>
-          <span class="hidden sm:inline">GitHub</span>
+        <a id="portalHomeLink" href="/" title="Torna alla Home del Portale" aria-label="Torna al Portale" class="hidden p-2.5 sm:px-3 sm:py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 font-bold text-xs sm:text-sm bubble-btn items-center gap-1.5 transition min-h-[44px]">
+          <span aria-hidden="true">🏠</span>
+          <span class="hidden sm:inline">Portale</span>
         </a>
         <div id="headerLogo" class="flex items-center gap-2 cursor-pointer ml-1">
 
@@ -593,9 +583,9 @@
     <div class="bg-white rounded-3xl max-w-xs w-full p-6 border-4 border-rose-300 shadow-xl flex flex-col gap-4 text-center">
       <div class="text-3xl">🔒</div>
       <h3 class="text-lg font-black text-rose-950 ">Area Riservata Genitore</h3>
-      <p class="text-xs text-slate-500">Inserisci il PIN per visualizzare le statistiche logopediche (Default: <strong>1234</strong>)</p>
+      <p class="text-xs text-slate-500">Inserisci il PIN Genitore per visualizzare le statistiche logopediche e le impostazioni di sicurezza.</p>
       
-      <input id="pinInput" type="password" maxlength="6" class="w-full border-2 border-slate-300 rounded-2xl p-3 text-center text-2xl font-mono tracking-widest focus:outline-none focus:border-rose-400">
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" autocomplete="off" class="w-full border-2 border-slate-300 rounded-2xl p-3 text-center text-2xl font-mono tracking-widest focus:outline-none focus:border-rose-400">
       <div id="pinError" class="hidden text-xs text-rose-600 font-bold">PIN non valido! Riprova.</div>
 
       <div class="flex gap-2">
@@ -662,15 +652,33 @@
         </div>
       </div>
 
+      <!-- Parent PIN Management -->
+      <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-extrabold text-rose-950 flex items-center gap-1.5">
+            <span>🔐 PIN Area Genitore</span>
+            <span id="defaultPinWarningBadge" class="hidden bg-amber-200 text-amber-950 text-[10px] font-black px-2 py-0.5 rounded-full">PIN standard attivo</span>
+          </div>
+          <p class="text-[11px] text-slate-600">Imposta un PIN numerico personale (4-6 cifre) per proteggere i dati sul dispositivo.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="newParentPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN" class="w-28 border border-rose-300 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-center bg-white">
+          <button id="saveParentPinBtn" type="button" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl bubble-btn">Salva PIN</button>
+        </div>
+      </div>
+
       <!-- Actions: Export CSV & Print -->
       <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <button id="exportCsvBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl bubble-btn flex items-center gap-1">
             <span>📥</span> Esporta CSV
           </button>
           <button id="printReportBtn" class="bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs px-3 py-2 rounded-xl bubble-btn flex items-center gap-1">
             <span>🖨️</span> Stampa Report
           </button>
+          <a href="https://github.com/open-edukit/leggofacile" target="_blank" rel="noopener noreferrer" class="bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs px-3 py-2 rounded-xl bubble-btn flex items-center gap-1">
+            <span>🐙</span> Open-EduKit GitHub
+          </a>
         </div>
         <button onclick="closeModal('logopedistaModal')" class="bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs px-4 py-2 rounded-xl bubble-btn">
           Chiudi
