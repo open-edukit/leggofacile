@@ -2,7 +2,7 @@
  * LeggoFacile - Offline Service Worker
  */
 
-const CACHE_NAME = 'leggofacile-cache-v4';
+const CACHE_NAME = 'leggofacile-cache-v5';
 const APP_SHELL = [
   './',
   './index.html',
