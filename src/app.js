@@ -116,9 +116,9 @@ class LeggoFacileApp {
   applySettings() {
     const { settings } = this.storage.state;
     // Apply font
-    document.body.classList.remove('font-lexend', 'font-opendyslexic', 'font-fredoka');
-    if (settings.fontFamily === 'OpenDyslexic') {
-      document.body.classList.add('font-opendyslexic');
+    document.body.classList.remove('font-lexend', 'font-atkinson', 'font-opendyslexic', 'font-fredoka');
+    if (settings.fontFamily === 'Atkinson' || settings.fontFamily === 'OpenDyslexic') {
+      document.body.classList.add('font-atkinson');
     } else if (settings.fontFamily === 'Fredoka') {
       document.body.classList.add('font-fredoka');
     } else {
@@ -128,7 +128,9 @@ class LeggoFacileApp {
     this.applySyllableScale(settings.syllableScale || 100);
 
     const fontSelect = document.getElementById('fontSelector');
-    if (fontSelect) fontSelect.value = settings.fontFamily || 'Lexend';
+    if (fontSelect) {
+      fontSelect.value = settings.fontFamily === 'OpenDyslexic' ? 'Atkinson' : (settings.fontFamily || 'Lexend');
+    }
 
     const scaleSlider = document.getElementById('syllableScaleSlider');
     if (scaleSlider) scaleSlider.value = settings.syllableScale || 100;
@@ -1053,7 +1055,7 @@ class LeggoFacileApp {
       filterContainer.innerHTML = "";
       const allBtn = document.createElement('button');
       allBtn.className = `px-3 py-1 rounded-xl text-xs font-black bubble-btn transition-all ${
-        this.activeWorldFilter === 'all' ? 'bg-purple-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        this.activeWorldFilter === 'all' ? 'bg-amber-400 text-slate-950 border-2 border-amber-600 shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-amber-50'
       }`;
       allBtn.innerText = `Tutti (${DEFAULT_BADGES.length})`;
       allBtn.onclick = () => {
@@ -1065,7 +1067,7 @@ class LeggoFacileApp {
       WORLDS.forEach(w => {
         const btn = document.createElement('button');
         btn.className = `px-3 py-1 rounded-xl text-xs font-black bubble-btn transition-all flex items-center gap-1 ${
-          this.activeWorldFilter === w.id ? 'bg-purple-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          this.activeWorldFilter === w.id ? 'bg-amber-400 text-slate-950 border-2 border-amber-600 shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-amber-50'
         }`;
         btn.innerHTML = `<span>${w.icon}</span> <span>${w.name.split(':')[0]}</span>`;
         btn.onclick = () => {

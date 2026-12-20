@@ -37,16 +37,19 @@
     }
 
     body.font-lexend {
-      --app-font: 'Lexend', -apple-system, BlinkMacSystemFont, sans-serif;
+      --app-font: 'Lexend', -apple-system, BlinkMacSystemFont, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+      letter-spacing: 0.03em;
     }
+    body.font-atkinson,
     body.font-opendyslexic {
-      --app-font: 'Open-Dyslexic', 'OpenDyslexic', 'Lexend', sans-serif;
-      letter-spacing: 0.08em;
-      line-height: 1.9;
+      --app-font: 'Atkinson Hyperlegible', 'Lexend', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+      letter-spacing: 0.035em;
+      word-spacing: 0.1em;
+      line-height: 1.8;
     }
     body.font-fredoka {
-      --app-font: 'Fredoka', cursive, 'Lexend', sans-serif;
-      letter-spacing: 0.05em;
+      --app-font: 'Fredoka', cursive, 'Lexend', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+      letter-spacing: 0.03em;
     }
 
     /* Enforce app-wide font inheritance so no element escapes the active font */
@@ -174,7 +177,7 @@
     </div>
   </div>
 
-  <div class="max-w-4xl mx-auto w-full flex-1 flex flex-col gap-4">
+  <div class="max-w-6xl mx-auto w-full flex-1 flex flex-col gap-5 px-1 sm:px-2">
 
     <!-- TOP HEADER / REWARDS & PROFILE BAR -->
     <header class="bg-white rounded-3xl p-3 md:px-5 shadow-xs border-2 border-amber-200 flex flex-wrap items-center justify-between gap-3 transition-all">
@@ -574,8 +577,8 @@
           Carattere Tipografico (Font DSA)
         </label>
         <select id="fontSelector" class="w-full border-2 border-slate-200 rounded-xl p-2.5 text-sm bg-white font-bold">
-          <option value="Lexend">Lexend (Predefinito - Anti-affollamento visivo)</option>
-          <option value="OpenDyslexic">OpenDyslexic (Disegnato specificamente per DSA)</option>
+          <option value="Lexend">Lexend (Predefinito - Fluido e spaziato)</option>
+          <option value="Atkinson">Atkinson Hyperlegible (Alta Leggibilità DSA - Braille Institute)</option>
           <option value="Fredoka">Fredoka (Morbido e giocoso)</option>
         </select>
       </div>
