@@ -1055,7 +1055,7 @@ class LeggoFacileApp {
       filterContainer.innerHTML = "";
       const allBtn = document.createElement('button');
       allBtn.className = `px-3 py-1 rounded-xl text-xs font-black bubble-btn transition-all ${
-        this.activeWorldFilter === 'all' ? 'bg-amber-400 text-slate-950 border-2 border-amber-600 shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-amber-50'
+        this.activeWorldFilter === 'all' ? 'bg-indigo-600 text-white border border-indigo-700 shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-indigo-50'
       }`;
       allBtn.innerText = `Tutti (${DEFAULT_BADGES.length})`;
       allBtn.onclick = () => {
@@ -1067,7 +1067,7 @@ class LeggoFacileApp {
       WORLDS.forEach(w => {
         const btn = document.createElement('button');
         btn.className = `px-3 py-1 rounded-xl text-xs font-black bubble-btn transition-all flex items-center gap-1 ${
-          this.activeWorldFilter === w.id ? 'bg-amber-400 text-slate-950 border-2 border-amber-600 shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-amber-50'
+          this.activeWorldFilter === w.id ? 'bg-indigo-600 text-white border border-indigo-700 shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-indigo-50'
         }`;
         btn.innerHTML = `<span>${w.icon}</span> <span>${w.name.split(':')[0]}</span>`;
         btn.onclick = () => {
